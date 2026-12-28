@@ -1,8 +1,10 @@
-# Global aggregate Terrestrial Water Storage calculation
+# Calculate global, annual aggregation of total_mass 
+# area-weighted average of mm depth
 
 ########################################################################################
 ### Libraries and setup
 library(tibble)
+library(readr)
 source('src/setup.R')
 
 out.dir = 'results/global'
@@ -28,13 +30,13 @@ calc_global_ave_mm = function(wbm.path,
   
   # Make a long tibble with historical TWS depth, year, model, and scenario
   dat.mm.long = tibble(years,
-                       dat.mm$mean,
+                       dat.mm$weighted_mean,
                        rep(mod.nm,  length(years)),
                        rep(scen.nm, length(years)))
   
   # assign column names
   colnames(dat.mm.long) = c("Year",
-                            "TWS_annual_ave_mm",
+                            "total_mass_mean_mm",
                             "Model", 
                             "Scenario")
   
@@ -55,10 +57,7 @@ calc_global_ave_mm = function(wbm.path,
   
 }
 
-########################################################################################
-### Annual, global spatial aggregation of WBM output variable 'total_mass' [mm]
-
-
+#########################################################################################
 ## 1. Calculate average mm depth for each model and scenario individually. Save each file
 
 # Historical
@@ -68,7 +67,7 @@ calc_global_ave_mm(wbm.path = path.hist,
                    mod.nm  = 'Historical',
                    scen.nm = 'Historical',
                    out.dir = out.dir)
-
+print('hist')
 
 # CMIP5
 for(m in mods5){
@@ -133,40 +132,21 @@ for(m in mods6){
   print(m)
 }
 
+#########################################################################################
+## 2. Combine each model/scenario file into a single long-format tibble (easier for plotting)
 
+# list all files with matching character string pattern
+files = list.files(path =  out.dir, 
+                   pattern = 'total_mass_annual_ave_mm.csv', 
+                   full.names = TRUE)
 
+# load files into a single combined tibble
+combined = read_csv(files)
 
-
-
-# Historical
-# hist.tm = wbm_load(path = file.path(path.hist, 'yearly', var), 
-#                    varname = var)
-# hist.tm.mm = global(hist.tm, fun = "mean", na.rm = TRUE) # average mm value, ignoring NA cells
-# 
-# # Make a long tibble with historical TWS depth, year, and 'historical' as model and scenario value
-# Year = seq(1980, 2019)
-# Model = 'Historical'
-# Scenario = 'Historical'
-# 
-# hist.tm.mm.long = tibble(Year,
-#                          hist.tm.mm$mean,
-#                          rep(Model,    length(Year)),
-#                          rep(Scenario, length(Year)))
-# 
-# # assign column names
-# colnames(hist.tm.mm.long) = c("Year",
-#                               "TWS_annual_ave_mm",
-#                               "Model", 
-#                               "Scenario")
-# 
-# # save to file
-# write.csv(hist.tm.mm.long, 
-#           file.path(out.dir, 'historical_TWS_annual_ave_mm.csv'), 
-#           row.names=F, 
-#           quote=F)
-# 
-
-
-
-
-
+# save
+write_csv(combined, 
+          paste(out.dir,
+                '/Ensemble_total_mass_annual_ave_mm.csv',
+                sep=""),
+          quote = 'none')
+          
