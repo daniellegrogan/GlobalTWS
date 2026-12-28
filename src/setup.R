@@ -34,7 +34,7 @@ scens5 = c('rcp26',
 ########################################################################################
 # CMIP6 ensemble model names
 
-mods6 = ('BCC-CSM2-MR',
+mods6 = c('BCC-CSM2-MR',
          'CESM2',
          'CESM2-WACCM',
          'EC-Earth3',
