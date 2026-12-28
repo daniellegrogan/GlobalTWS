@@ -18,12 +18,13 @@ calc_global_ave_mm = function(wbm.path,
                               scen.nm,
                               out.dir){
   
-  # load model output
+  # Load model output
   dat = wbm_load(path = file.path(wbm.path, 'yearly', var), 
                  varname = var)
   
-  # calculate global average, ignoring NA values
-  dat.mm = global(dat, fun = "mean", na.rm = TRUE) 
+  # Calculate global, area-weighted average, ignoring NA values
+  area_weights = cellSize(dat[[1]], mask = FALSE)
+  dat.mm = global(dat, fun = 'mean', weights = area_weights, na.rm = TRUE) 
   
   # Make a long tibble with historical TWS depth, year, model, and scenario
   dat.mm.long = tibble(years,
@@ -58,7 +59,7 @@ calc_global_ave_mm = function(wbm.path,
 ### Annual, global spatial aggregation of WBM output variable 'total_mass' [mm]
 
 
-## 1. Save as average mm depth
+## 1. Calculate average mm depth for each model and scenario individually. Save each file
 
 # Historical
 calc_global_ave_mm(wbm.path = path.hist,
