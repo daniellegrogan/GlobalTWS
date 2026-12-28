@@ -32,6 +32,10 @@ path.hist = '/net/nfs/rapid/data/WBM_TrANS/NSLCT/version6/NSLCT_historical_1980_
 # CMIP5 and CMIP6 ensemble results
 path.futr = '/net/nfs/saco/raid2/data/WBM_TrANS/NSLCT/version6.2'
 
+# file name convention
+dir.prefix = 'NSLCT_'
+dir.suffix = '_2016_2099_v6.2'
+
 ########################################################################################
 ### CMIP5 ensemble model names
 
@@ -73,6 +77,11 @@ scens6 = c('ssp119',  # Not all models use this scenario
            'ssp370',
            'ssp585')
 
+########################################################################################
+### Example full file path construction:
+
+# wbm.path = paste(path.futr, '/', dir.prefix, mods5[1], '_', scens5[1], dir.suffix, '/', sep="")
+# > "/net/nfs/saco/raid2/data/WBM_TrANS/NSLCT/version6.2/NSLCT_CanESM2_rcp26_2016_2099_v6.2/"
 
 ########################################################################################
 ### File path to river network files
