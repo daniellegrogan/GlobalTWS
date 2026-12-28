@@ -1,10 +1,30 @@
-# Character strings useful across analysis scripts, including:
+# General setup useful across most analysis scripts, including:
   # file paths on local UNH computer system
   # model name character strings
   # scenario name character strings
+  # file paths to data other than model output
+  # 
 
 ########################################################################################
-# File paths to WBM output on local system
+### Load libraries
+library(terra)   # geospatial data handling library
+library(RCurl)   # enables loading R code from github 
+
+########################################################################################
+## Load functions from WBMr github repo
+
+## Function to load multiple WBM raster files into a single multi-layer raster
+# wbm_load()
+wbm_load.script = getURL("https://raw.githubusercontent.com/daniellegrogan/WBMr/master/wbm_load.R", ssl.verifypeer=F)
+eval(parse(text=wbm_load.script))
+
+## Function for spatial aggregation of WBM raster to vector polygon. 
+# spatial_aggregation()
+spatial_aggregation.script = getURL("https://raw.githubusercontent.com/daniellegrogan/WBMr/master/spatial_aggregation.R", ssl.verifypeer=F)
+eval(parse(text=spatial_aggregation.script))
+
+########################################################################################
+### File paths to WBM output on local system
 
 # Historical simulation
 path.hist = '/net/nfs/rapid/data/WBM_TrANS/NSLCT/version6/NSLCT_historical_1980_2019_v6'
@@ -13,7 +33,7 @@ path.hist = '/net/nfs/rapid/data/WBM_TrANS/NSLCT/version6/NSLCT_historical_1980_
 path.futr = '/net/nfs/saco/raid2/data/WBM_TrANS/NSLCT/version6.2'
 
 ########################################################################################
-# CMIP5 ensemble model names
+### CMIP5 ensemble model names
 
 mods5 = c('CanESM2',
           'CCSM4',
@@ -32,7 +52,7 @@ scens5 = c('rcp26',
            'rcp85')
 
 ########################################################################################
-# CMIP6 ensemble model names
+### CMIP6 ensemble model names
 
 mods6 = c('BCC-CSM2-MR',
          'CESM2',
@@ -55,6 +75,8 @@ scens6 = c('ssp119',  # Not all models use this scenario
 
 
 ########################################################################################
-# File path to river network files
-
+### File path to river network files
 path.rivnet = '/net/nfs/swift/raid2/data/MERIT/MERIT_Hydro_IHU/15min/MSD_LIVE/'
+
+
+
