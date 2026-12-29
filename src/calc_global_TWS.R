@@ -7,58 +7,10 @@ library(tibble)
 library(dplyr)
 library(readr)
 source('src/setup.R')
+source('src/calc_global_ave_mm.R')
+source('src/calc_global_Gt.R')
 
 out.dir = 'results/global'
-
-
-#########################################################################################################
-### Annual, global spatial aggregation of WBM output variable, with output saved as long-format csv
-
-calc_global_ave_mm = function(wbm.path,
-                              var,
-                              years,
-                              mod.nm,
-                              scen.nm,
-                              out.dir){
-  
-  # Load model output
-  dat = wbm_load(path = file.path(wbm.path, 'yearly', var), 
-                 varname = var)
-  
-  dat = mask(dat, greenland.mask, inverse=TRUE) # greenland.mask is defined in setup.R
-  
-  # Calculate global, area-weighted average, ignoring NA values
-  area_weights = cellSize(dat[[1]], mask = FALSE)
-  dat.mm = global(dat, fun = 'mean', weights = area_weights, na.rm = TRUE) 
-  
-  # Make a long tibble with historical TWS depth, year, model, and scenario
-  dat.mm.long = tibble(years,
-                       dat.mm$weighted_mean,
-                       rep(mod.nm,  length(years)),
-                       rep(scen.nm, length(years)))
-  
-  # assign column names
-  colnames(dat.mm.long) = c("Year",
-                            "total_mass_mean_mm",
-                            "Model", 
-                            "Scenario")
-  
-  # save to file
-  
-  write.csv(dat.mm.long, 
-            paste(out.dir, 
-                  '/', 
-                  mod.nm, 
-                  '_', 
-                  scen.nm, 
-                  '_',
-                  var, 
-                  '_annual_ave_mm.csv', 
-                  sep=""), 
-            row.names=F, 
-            quote=F)
-  
-}
 
 #########################################################################################
 ## 1. Calculate average mm depth for each model and scenario individually. Save each file
@@ -156,10 +108,16 @@ write_csv(combined,
           quote = 'none')
           
 
+########################################################################################
+## 3. Calculate anomalies from a baseline
+
+# baseline = average annual values from 2004 - 2009 
+# This baseline is based on the original GRACE mission dates, and is commonly used in the lit
+# enables comparison to other literature
 
 
 ########################################################################################
-## Calculate ensemble statistics for each scenario and year
+## 4. Calculate ensemble statistics for each scenario and year
 
 ens.tm.summary <- ens.tm %>%
   group_by(Scenario, Year) %>%
@@ -186,7 +144,86 @@ write_csv(
 
 
 #########################################################################################
-# Calculate global water mass in Gt (1Gt water = 1km3 water)
+# 4. Calculate total volume (km3 = Gt) for each model and scenario individually. Save each file
+
+# first calculate grid cell area (only do this once)
+wbm.base = wbm_load(path = file.path(path.hist, 'yearly/total_mass'), 
+                    varname='total_mass', 
+                    years=1980)
+cell.area = cellSize(wbm.base, unit = 'km')
+
+# Historical
+calc_global_Gt(wbm.path = path.hist,
+               var = 'total_mass',
+               years = seq(1980, 2019),
+               cell.area = cell.area,
+               mod.nm  = 'Historical',
+               scen.nm = 'Historical',
+               out.dir = out.dir)
+print('hist')
+
+# CMIP5
+for(m in mods5){
+  for(s in scens5){
+    
+    calc_global_Gt(wbm.path = paste(path.futr, 
+                                    '/', 
+                                    dir.prefix, 
+                                    m, 
+                                    '_', 
+                                    s, 
+                                    dir.suffix, 
+                                    '/', 
+                                    sep=""),
+                   var = 'total_mass',
+                   years = seq(2016, 2099),
+                   cell.area = cell.area,
+                   mod.nm  = m,
+                   scen.nm = s,
+                   out.dir = out.dir)
+    print(s)
+  }
+  print(m)
+}
 
 
+# CMIP6 
+for(m in mods6){
+  for(s in scens6){
+    
+    # first, check if the model/scenario combo exists
+    wbm.path = paste(path.futr, 
+                     '/', 
+                     dir.prefix, 
+                     m, 
+                     '_', 
+                     s, 
+                     dir.suffix, 
+                     '/', 
+                     sep="")
+    
+    if(file.exists(file.path(wbm.path, 'yearly', 'total_mass', 'wbm_2016.nc'))){
+      
+      calc_global_Gt(wbm.path = paste(path.futr, 
+                                      '/', 
+                                      dir.prefix, 
+                                      m, 
+                                      '_', 
+                                      s, 
+                                      dir.suffix, 
+                                      '/', 
+                                      sep=""),
+                     var = 'total_mass',
+                     years = seq(2016, 2099),
+                     cell.area = cell.area,
+                     mod.nm  = m,
+                     scen.nm = s,
+                     out.dir = out.dir)
+    }
+    print(s)
+    
+  }
+  
+  print(m)
+}
 
