@@ -1,5 +1,18 @@
-# Calculate global, annual aggregation of total_mass 
-# area-weighted average of mm depth
+### Calculate global, annual aggregation of WBM output variable 'total_mass' 
+
+## This code performs two types of global aggregations:
+# 1. Area-weighted average of mm water depth (sections 1 - 3)
+#    Anomalies on area-weighted average mm water depth (sections 4 - 6)
+
+# 2. Global sum of water volume (sections 7 - 9)
+#    Anomalies global sum of water volume (sections 10 - 12)
+
+# All results are saved as long-format tables, csv files in 'results/global'
+
+### Notes:
+# Greenland and Iceland are masked out of all calculations
+# Simulations analyzed: Historical, CMIP5 ensemble, CMIP6 ensemble
+# Ensemble summary stats report mean, min, and max values per year grouped by scenario
 
 ########################################################################################
 ### Libraries and setup
