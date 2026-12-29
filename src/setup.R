@@ -120,6 +120,6 @@ ipcc_ar5_rcp <- c(
 )
 
 # Combine palettes
-ipcc_colors <- c("historical" = "#000000",
+ipcc_colors <- c("Historical" = "#000000",
                  ipcc_ar5_rcp, 
                  ipcc_ssp_colors)
