@@ -456,3 +456,321 @@ for(m in mods6){
   print(m)
 }
 
+########################################################################################
+## 8. Combine each model/scenario volume file into a single long-format tibble
+
+# Name of volume variable produced by calc_global_Gt()
+volume.var = "total_mass_km3"
+
+# List all individual volume files
+# Adjust the pattern if calc_global_Gt() uses a different filename
+files = list.files(
+  path = out.dir,
+  pattern = "total_mass_annual_Gt\\.csv$",
+  full.names = TRUE
+)
+
+# Check files exist
+if(length(files) == 0){
+  stop("No individual volume files found in ", out.dir)
+}
+
+# Read and combine into one tibble
+combined.Gt = bind_rows(
+  lapply(files, read_csv, show_col_types = FALSE)
+)
+
+# Check expected columns
+required.cols = c("Model", "Scenario", "Year", volume.var)
+
+if(!all(required.cols %in% names(combined.Gt))){
+  stop(
+    "Missing required columns. Available columns: ",
+    paste(names(combined.Gt), collapse = ", ")
+  )
+}
+
+# Save combined volume data
+write_csv(
+  combined.Gt,
+  file.path(out.dir, "Ensemble_total_mass_annual_Gt.csv")
+)
+
+
+########################################################################################
+## 9. Calculate ensemble volume statistics for each scenario and year
+
+ens.Gt.summary = combined.Gt %>%
+  group_by(Scenario, Year) %>%
+  summarise(
+    ensemble_mean_Gt = mean(.data[[volume.var]], na.rm = TRUE),
+    ensemble_min_Gt = min(.data[[volume.var]], na.rm = TRUE),
+    ensemble_max_Gt = max(.data[[volume.var]], na.rm = TRUE),
+    n_models = n_distinct(Model[!is.na(.data[[volume.var]])]),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      c(ensemble_mean_Gt, ensemble_min_Gt, ensemble_max_Gt),
+      ~ replace(.x, !is.finite(.x), NA_real_)
+    )
+  ) %>%
+  arrange(Scenario, Year)
+
+# Save ensemble summary
+write_csv(
+  ens.Gt.summary,
+  file.path(
+    out.dir,
+    "Ensemble_total_mass_annual_Gt_summary_stats.csv"
+  )
+)
+
+########################################################################################
+## 10. Calculate VOLUME ANOMALIES from a set of baselines
+
+# Define baseline periods
+baseline.list = list(
+  GRACE = 2004:2009,
+  ERA5  = 1980:1989,
+  CMIP  = 2016:2025
+)
+
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Historical baseline for GRACE and ERA5
+  # Scenario-specific baseline for CMIP
+  if(b == "CMIP"){
+    baseline.model = NULL
+    baseline.scenario = NULL
+  } else {
+    baseline.model = "Historical"
+    baseline.scenario = "Historical"
+  }
+  
+  # CMIP5
+  for(m in mods5){
+    for(s in scens5){
+      
+      # Check model/scenario exists
+      if(any(combined.Gt$Model == m &
+             combined.Gt$Scenario == s, na.rm = TRUE)){
+        
+        # Select baseline model/scenario
+        if(b == "CMIP"){
+          bm = m
+          bs = s
+        } else {
+          bm = baseline.model
+          bs = baseline.scenario
+        }
+        
+        calc_anomalies(
+          ensemble.dat = combined.Gt,
+          base.years = base.years,
+          model = m,
+          scenario = s,
+          var = volume.var,
+          out.dir = out.dir,
+          baseline.model = bm,
+          baseline.scenario = bs
+        )
+        
+        print(paste(
+          "Volume baseline:", b,
+          "Model:", m,
+          "Scenario:", s
+        ))
+      }
+    }
+  }
+  
+  # CMIP6
+  for(m in mods6){
+    for(s in scens6){
+      
+      # Check model/scenario exists
+      if(any(combined.Gt$Model == m &
+             combined.Gt$Scenario == s, na.rm = TRUE)){
+        
+        # Select baseline model/scenario
+        if(b == "CMIP"){
+          bm = m
+          bs = s
+        } else {
+          bm = baseline.model
+          bs = baseline.scenario
+        }
+        
+        calc_anomalies(
+          ensemble.dat = combined.Gt,
+          base.years = base.years,
+          model = m,
+          scenario = s,
+          var = volume.var,
+          out.dir = out.dir,
+          baseline.model = bm,
+          baseline.scenario = bs
+        )
+        
+        print(paste(
+          "Volume baseline:", b,
+          "Model:", m,
+          "Scenario:", s
+        ))
+      }
+    }
+  }
+}
+
+
+########################################################################################
+## 11. Combine individual VOLUME anomaly files for each baseline
+
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Define filename pattern
+  if(b == "CMIP"){
+    
+    # Match scenario-specific baseline files
+    pattern = paste0(
+      "^.*_", volume.var,
+      "_baseline_.*_",
+      min(base.years), "-",
+      max(base.years),
+      "_anomalies\\.csv$"
+    )
+    
+  } else {
+    
+    # Match historical baseline files
+    pattern = paste0(
+      "^.*_", volume.var,
+      "_baseline_Historical_Historical_",
+      min(base.years), "-",
+      max(base.years),
+      "_anomalies\\.csv$"
+    )
+  }
+  
+  # List matching files
+  files = list.files(
+    path = out.dir,
+    pattern = pattern,
+    full.names = TRUE
+  )
+  
+  if(length(files) == 0){
+    warning("No volume anomaly files found for baseline: ", b)
+    next
+  }
+  
+  # Read and combine files
+  combined.Gt.anom = bind_rows(
+    lapply(files, read_csv, show_col_types = FALSE)
+  )
+  
+  # Add baseline information
+  combined.Gt.anom = combined.Gt.anom %>%
+    mutate(
+      Baseline = b,
+      Baseline_Start = min(base.years),
+      Baseline_End = max(base.years)
+    )
+  
+  # Save combined anomaly file
+  write_csv(
+    combined.Gt.anom,
+    file.path(
+      out.dir,
+      paste0(
+        "Ensemble_", volume.var, "_baseline_",
+        b, "_",
+        min(base.years), "_",
+        max(base.years),
+        "_anomalies.csv"
+      )
+    )
+  )
+  
+  print(paste(
+    "Combined", length(files),
+    "volume anomaly files for:", b
+  ))
+}
+
+
+########################################################################################
+## 12. Calculate ensemble statistics for VOLUME anomalies
+
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Load combined anomaly file
+  infile = file.path(
+    out.dir,
+    paste0(
+      "Ensemble_", volume.var, "_baseline_",
+      b, "_",
+      min(base.years), "_",
+      max(base.years),
+      "_anomalies.csv"
+    )
+  )
+  
+  if(!file.exists(infile)){
+    warning("Missing combined volume anomaly file: ", infile)
+    next
+  }
+  
+  combined.Gt.anom = read_csv(
+    infile,
+    show_col_types = FALSE
+  )
+  
+  # Name of anomaly variable
+  anom.var = paste0(volume.var, "_anom")
+  
+  # Calculate ensemble statistics
+  ens.Gt.anom.summary = combined.Gt.anom %>%
+    group_by(Scenario, Year) %>%
+    summarise(
+      ensemble_mean_Gt = mean(.data[[anom.var]], na.rm = TRUE),
+      ensemble_min_Gt = min(.data[[anom.var]], na.rm = TRUE),
+      ensemble_max_Gt = max(.data[[anom.var]], na.rm = TRUE),
+      n_models = n_distinct(Model[!is.na(.data[[anom.var]])]),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      across(
+        c(ensemble_mean_Gt, ensemble_min_Gt, ensemble_max_Gt),
+        ~ replace(.x, !is.finite(.x), NA_real_)
+      ),
+      Baseline = b
+    ) %>%
+    arrange(Scenario, Year)
+  
+  # Save ensemble anomaly statistics
+  write_csv(
+    ens.Gt.anom.summary,
+    file.path(
+      out.dir,
+      paste0(
+        "Ensemble_total_mass_Gt_anomaly_summary_",
+        b, "_",
+        min(base.years), "_",
+        max(base.years),
+        ".csv"
+      )
+    )
+  )
+  
+  print(paste(
+    "Saved volume anomaly ensemble statistics for:", b
+  ))
+}
