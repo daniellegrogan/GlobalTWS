@@ -60,6 +60,8 @@ calc_global_ave_mm = function(wbm.path,
 #########################################################################################
 ## 1. Calculate average mm depth for each model and scenario individually. Save each file
 
+# NOTE: This step (Historical, CMIP5 and CMIP6) took ~5 hours of processing time on Rapid
+
 # Historical
 calc_global_ave_mm(wbm.path = path.hist,
                    var = 'total_mass',
