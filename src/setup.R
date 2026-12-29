@@ -118,3 +118,8 @@ ipcc_ar5_rcp <- c(
   "rcp60" = "#FF822D", # Orange
   "rcp85" = "#FF0000"  # Bright Red
 )
+
+# Combine palettes
+ipcc_colors <- c("historical" = "#000000",
+                 ipcc_ar5_rcp, 
+                 ipcc_ssp_colors)
