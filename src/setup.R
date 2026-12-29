@@ -87,6 +87,49 @@ scens6 = c('ssp119',  # Not all models use this scenario
 ### File path to river network files
 path.rivnet = '/net/nfs/swift/raid2/data/MERIT/MERIT_Hydro_IHU/15min/MSD_LIVE/'
 
+# River basin IDs
+basin.id = rast(paste0(path.rivnet, "MERIT_plus_15min_v1_IDs.asc"))
+
+# Convert basins to shapefiles (ONLY DO THIS ONCE)
+# generates 33,173 unique basin polygons
+
+# basin.id.shp = as.polygons(basin.id, 
+#                            aggregate=TRUE,
+#                            na.rm=TRUE)
+# writeVector(basin.id.shp, "data/basin_id/basin_id.shp", overwrite = TRUE)
+
+# Table connecting basin ID values to Sea Basins
+# basin_dat = read_delim(paste0(path.rivnet, 'MERIT_plus_15min_v1_IDs.csv'))
+# 
+# # Select Sea Basin attributes
+# sea_dat = basin_dat %>%
+#   select(ID, SeaCode, SeaName) %>%
+#   distinct(ID, .keep_all = TRUE)
+# 
+# # Join Sea Basin attributes to vector
+# basin_id = merge(
+#   basin_id,
+#   sea_dat,
+#   by.x = "MERIT_plus",
+#   by.y = "ID",
+#   all.x = TRUE,
+#   sort = FALSE
+# )
+# 
+# # Check results
+# names(basin_id)
+# table(basin_id$SeaName, useNA = "ifany") # produces a summary: number of basins associated with each sea basin
+# 
+# # Check number of unmatched basins
+# sum(is.na(basin_id$SeaName))       # should be 0
+# 
+# # Save updated vector
+# writeVector(
+#   basin_id,
+#   'data/basin_id/basin_id_with_seabasin.shp',
+#   overwrite = TRUE
+# )
+
 
 ########################################################################################
 ### File path to global map shapefiles
