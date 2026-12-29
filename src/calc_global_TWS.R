@@ -25,6 +25,8 @@ calc_global_ave_mm = function(wbm.path,
   dat = wbm_load(path = file.path(wbm.path, 'yearly', var), 
                  varname = var)
   
+  dat = mask(dat, greenland.mask, inverse=TRUE) # greenland.mask is defined in setup.R
+  
   # Calculate global, area-weighted average, ignoring NA values
   area_weights = cellSize(dat[[1]], mask = FALSE)
   dat.mm = global(dat, fun = 'mean', weights = area_weights, na.rm = TRUE) 
@@ -181,3 +183,10 @@ write_csv(
   ens.tm.summary,
   "results/global/Ensemble_total_mass_annual_summary_stats.csv"
 )
+
+
+#########################################################################################
+# Calculate global water mass in Gt (1Gt water = 1km3 water)
+
+
+
