@@ -4,6 +4,7 @@
 ########################################################################################
 ### Libraries and setup
 library(tibble)
+library(dplyr)
 library(readr)
 source('src/setup.R')
 
@@ -152,3 +153,31 @@ write_csv(combined,
                 sep=""),
           quote = 'none')
           
+
+
+
+########################################################################################
+## Calculate ensemble statistics for each scenario and year
+
+ens.tm.summary <- ens.tm %>%
+  group_by(Scenario, Year) %>%
+  summarise(
+    ensemble_mean_mm = mean(total_mass_mean_mm, na.rm = TRUE),
+    ensemble_min_mm  = min(total_mass_mean_mm,  na.rm = TRUE),
+    ensemble_max_mm  = max(total_mass_mean_mm,  na.rm = TRUE),
+    n_models = sum(!is.na(total_mass_mean_mm)),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    across(
+      c(ensemble_min_mm, ensemble_max_mm),
+      ~ replace(.x, is.infinite(.x), NA_real_)
+    )
+  ) %>%
+  arrange(Scenario, Year)
+
+# save to file
+write_csv(
+  ens.tm.summary,
+  "results/global/Ensemble_total_mass_annual_summary_stats.csv"
+)
