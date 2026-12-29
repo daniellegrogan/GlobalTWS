@@ -98,3 +98,23 @@ greenland.mask = test[test$Name == 'Greenland/Iceland',]
 
 path.country.shp = '/net/nfs/squam/raid/userdata/dgrogan/data/map_data/FAOCountryBoundaries2012/Adm012a.shp'
 
+
+########################################################################################
+### Plot standards
+
+# Official IPCC AR6 SSP-RCP Palette
+ipcc_ssp_colors <- c(
+  "ssp119" = "#00a9cf",
+  "ssp126" = "#003466",
+  "ssp245" = "#f69320",
+  "ssp370" = "#df0000",
+  "ssp585" = "#980002"
+)
+
+# Official IPCC AR5 RCP Color Palette
+ipcc_ar5_rcp <- c(
+  "rcp26" = "#0000FF", # Bright Blue
+  "rcp45" = "#79BCFF", # Sky Blue
+  "rcp60" = "#FF822D", # Orange
+  "rcp85" = "#FF0000"  # Bright Red
+)
