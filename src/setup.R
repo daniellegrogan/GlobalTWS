@@ -94,7 +94,7 @@ path.rivnet = '/net/nfs/swift/raid2/data/MERIT/MERIT_Hydro_IHU/15min/MSD_LIVE/'
 # use this shapefile to remove Greenland
 path.shp = '/net/home/eos/dgrogan/git_repos/glacier_fate/data/IPCC-WGI-reference-regions/IPCC-WGI-reference-regions-v4.shp'
 reg.shp = vect(path.shp)
-greenland.mask = test[test$Name == 'Greenland/Iceland',]
+greenland.mask = reg.shp[reg.shp$Name == 'Greenland/Iceland',]
 
 path.country.shp = '/net/nfs/squam/raid/userdata/dgrogan/data/map_data/FAOCountryBoundaries2012/Adm012a.shp'
 
