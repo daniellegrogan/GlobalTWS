@@ -9,11 +9,12 @@ library(readr)
 source('src/setup.R')
 source('src/calc_global_ave_mm.R')
 source('src/calc_global_Gt.R')
+source('src/calc_anomalies.R')
 
 out.dir = 'results/global'
 
 #########################################################################################
-## 1. Calculate average mm depth for each model and scenario individually. Save each file
+## 1. Calculate average global mm depth for each model and scenario individually. Save each file
 
 # NOTE: This step (Historical, CMIP5 and CMIP6) took ~5 hours of processing time on Rapid
 
@@ -109,15 +110,7 @@ write_csv(combined,
           
 
 ########################################################################################
-## 3. Calculate anomalies from a baseline
-
-# baseline = average annual values from 2004 - 2009 
-# This baseline is based on the original GRACE mission dates, and is commonly used in the lit
-# enables comparison to other literature
-
-
-########################################################################################
-## 4. Calculate ensemble statistics for each scenario and year
+## 3. Calculate ensemble statistics for each scenario and year, save to file
 
 ens.tm.summary <- ens.tm %>%
   group_by(Scenario, Year) %>%
@@ -143,8 +136,244 @@ write_csv(
 )
 
 
-#########################################################################################
-# 4. Calculate total volume (km3 = Gt) for each model and scenario individually. Save each file
+########################################################################################
+########################################################################################
+## 4. Calculate ANOMALIES from a set of baselines
+
+# Define baseline periods
+grace.baseline = 2004:2009  # Original GRACE mission dates, enables comparison to other published papers
+era5.baseline  = 1980:1989  # Earliest dates in historical WBM simulation using ERA5 climate driver
+cmip.baseline  = 2016:2025  # Earliest dates in CMIP climate driver WBM simulations
+
+baseline.list = list(
+  GRACE = grace.baseline,
+  ERA5  = era5.baseline,
+  CMIP  = cmip.baseline
+)
+
+
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Define baseline model and scenario
+  if(b == "CMIP"){
+    
+    # Compare each model/scenario to itself
+    baseline.model = NULL
+    baseline.scenario = NULL
+    
+  } else {
+    
+    # Compare to historical baseline
+    baseline.model = "Historical"
+    baseline.scenario = "Historical"
+    
+  }
+  
+  # CMIP5
+  for(m in mods5){
+    for(s in scens5){
+      
+      # Select baseline model/scenario
+      if(b == "CMIP"){
+        bm = m
+        bs = s
+      } else {
+        bm = baseline.model
+        bs = baseline.scenario
+      }
+      
+      calc_anomalies(ensemble.dat = combined,
+                     base.years   = base.years,
+                     model    = m,
+                     scenario = s,
+                     var      = 'total_mass_mean_mm',
+                     out.dir = 'results/global',
+                     baseline.model    = bm,
+                     baseline.scenario = bs)
+      print(paste("Baseline:", b,
+                  "Model:", m,
+                  "Scenario:", s))
+    }
+  }
+  
+  # CMIP6
+  for(m in mods6){
+    for(s in scens6){
+      
+      # first, check the m/s combo exists
+      if(any(combined$Model == m & combined$Scenario == s, na.rm = TRUE)){
+        
+        # Select baseline model/scenario
+        if(b == "CMIP"){
+          bm = m
+          bs = s
+        } else {
+          bm = baseline.model
+          bs = baseline.scenario
+        }
+        
+        calc_anomalies(ensemble.dat = combined,
+                       base.years   = base.years,
+                       model    = m,
+                       scenario = s,
+                       var      = 'total_mass_mean_mm',
+                       out.dir = 'results/global',
+                       baseline.model    = bm,
+                       baseline.scenario = bs)
+        print(paste("Baseline:", b,
+                    "Model:", m,
+                    "Scenario:", s))
+      }
+      
+    }
+  }
+  
+}
+
+########################################################################################
+## 5. Combine each model/scenario anomaly file into a single long-format tibble for each baseline (easier for plotting)
+
+# Define baseline periods
+baseline.list = list(
+  GRACE = 2004:2009,
+  ERA5  = 1980:1989,
+  CMIP  = 2016:2025
+)
+
+# Loop through baselines
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Define baseline model and scenario
+  if(b == "CMIP"){
+    baseline.model = NULL
+    baseline.scenario = NULL
+  } else {
+    baseline.model = "Historical"
+    baseline.scenario = "Historical"
+  }
+  
+  # Define filename pattern
+  if(b == "CMIP"){
+    pattern = paste0(
+      "_", min(base.years), "-",
+      max(base.years), "_anomalies.csv$"
+    )
+  } else {
+    pattern = paste0(
+      "_baseline_Historical_Historical_",
+      min(base.years), "-",
+      max(base.years), "_anomalies.csv$"
+    )
+  }
+  
+  # List matching files
+  files = list.files(
+    path = out.dir,
+    pattern = pattern,
+    full.names = TRUE
+  )
+  
+  # Skip if no files found
+  if(length(files) == 0){
+    warning("No files found for baseline: ", b)
+    next
+  }
+  
+  # Read and combine files into one tibble
+  combined.anom = bind_rows(
+    lapply(files, read_csv, show_col_types = FALSE)
+  )
+  
+  # Add baseline identifier
+  combined.anom = combined.anom %>%
+    mutate(Baseline = b)
+  
+  # Save combined file
+  write_csv(
+    combined.anom,
+    file.path(
+      out.dir,
+      paste0(
+        "Ensemble_total_mass_mean_mm_baseline_",
+        b, "_",
+        min(base.years), "_",
+        max(base.years),
+        "_anomalies.csv"
+      )
+    )
+  )
+  
+  print(paste("Combined", length(files),
+              "files for baseline:", b))
+}
+
+########################################################################################
+## 6. Calculate ensemble stats for anomaly files
+
+for(b in names(baseline.list)){
+  
+  base.years = baseline.list[[b]]
+  
+  # Load combined anomaly file
+  infile = file.path(
+    out.dir,
+    paste0(
+      "Ensemble_total_mass_mean_mm_baseline_",
+      b, "_",
+      min(base.years), "_",
+      max(base.years),
+      "_anomalies.csv"
+    )
+  )
+  
+  combined.anom = read_csv(infile, show_col_types = FALSE)
+  
+  # Calculate ensemble statistics for each scenario and year
+  ens.anom.summary = combined.anom %>%
+    group_by(Scenario, Year) %>%
+    summarise(
+      ensemble_mean_mm = mean(total_mass_mean_mm_anom, na.rm = TRUE),
+      ensemble_min_mm = min(total_mass_mean_mm_anom, na.rm = TRUE),
+      ensemble_max_mm = max(total_mass_mean_mm_anom, na.rm = TRUE),
+      n_models = sum(!is.na(total_mass_mean_mm_anom)),
+      .groups = "drop"
+    ) %>%
+    mutate(
+      across(
+        c(ensemble_mean_mm, ensemble_min_mm, ensemble_max_mm),
+        ~ replace(.x, !is.finite(.x), NA_real_)
+      ),
+      Baseline = b
+    ) %>%
+    arrange(Scenario, Year)
+  
+  # Save summary statistics
+  write_csv(
+    ens.anom.summary,
+    file.path(
+      out.dir,
+      paste0(
+        "Ensemble_total_mass_anomaly_summary_",
+        b, "_",
+        min(base.years), "_",
+        max(base.years),
+        ".csv"
+      )
+    )
+  )
+  
+  print(paste("Saved ensemble anomaly statistics for:", b))
+}
+
+
+
+###############################################################################################
+###############################################################################################
+# 7. Calculate total VOLUME (km3 = Gt) for each model and scenario individually. Save each file
 
 # first calculate grid cell area (only do this once)
 wbm.base = wbm_load(path = file.path(path.hist, 'yearly/total_mass'), 
