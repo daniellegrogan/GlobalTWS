@@ -111,6 +111,8 @@ files = list.files(path =  out.dir,
                    pattern = 'total_mass_annual_ave_mm.csv', 
                    full.names = TRUE)
 
+files <- files[!grepl("Ensemble", files)] # exclude previous iterations of writing the Ensemble file
+
 # load files into a single combined tibble
 combined = read_csv(files)
 
@@ -125,7 +127,13 @@ write_csv(combined,
 ########################################################################################
 ## 3. Calculate ensemble statistics for each scenario and year, save to file
 
-ens.tm.summary <- ens.tm %>%
+# load data
+ens.tm = read_csv(paste0(out.dir, '/Ensemble_total_mass_annual_ave_mm.csv'))
+
+# remove historical (do not need ensemble stats for just one simulation)
+ens.tm = ens.tm |> filter(Model != "Historical")
+
+ens.tm.summary = ens.tm %>%
   group_by(Scenario, Year) %>%
   summarise(
     ensemble_mean_mm = mean(total_mass_mean_mm, na.rm = TRUE),
@@ -272,13 +280,13 @@ for(b in names(baseline.list)){
   # Define filename pattern
   if(b == "CMIP"){
     pattern = paste0(
-      "_", min(base.years), "-",
+      "_", min(base.years), "_",
       max(base.years), "_anomalies.csv$"
     )
   } else {
     pattern = paste0(
-      "_baseline_Historical_Historical_",
-      min(base.years), "-",
+      "_baseline_Historical_",
+      min(base.years), "_",
       max(base.years), "_anomalies.csv$"
     )
   }
@@ -289,6 +297,7 @@ for(b in names(baseline.list)){
     pattern = pattern,
     full.names = TRUE
   )
+  files <- files[!grepl("Ensemble", files)] # exclude previous iterations of writing the Ensemble file
   
   # Skip if no files found
   if(length(files) == 0){
@@ -301,9 +310,9 @@ for(b in names(baseline.list)){
     lapply(files, read_csv, show_col_types = FALSE)
   )
   
-  # Add baseline identifier
+  # Add baseline year identifier
   combined.anom = combined.anom %>%
-    mutate(Baseline = b)
+    mutate(Baseline.years = paste0(min(base.years), "-", max(base.years)))
   
   # Save combined file
   write_csv(
@@ -360,7 +369,7 @@ for(b in names(baseline.list)){
         c(ensemble_mean_mm, ensemble_min_mm, ensemble_max_mm),
         ~ replace(.x, !is.finite(.x), NA_real_)
       ),
-      Baseline = b
+      Baseline.years = paste0(min(base.years), "-", max(base.years))
     ) %>%
     arrange(Scenario, Year)
   
@@ -479,7 +488,7 @@ volume.var = "total_mass_km3"
 # Adjust the pattern if calc_global_Gt() uses a different filename
 files = list.files(
   path = out.dir,
-  pattern = "total_mass_annual_Gt\\.csv$",
+  pattern = "total_mass_annual_total_km3\\.csv$",
   full.names = TRUE
 )
 
@@ -513,7 +522,10 @@ write_csv(
 ########################################################################################
 ## 9. Calculate ensemble volume statistics for each scenario and year
 
-ens.Gt.summary = combined.Gt %>%
+combined.Gt <- combined.Gt |> filter(Scenario != "Historical") # do not need to calculate stats on historical
+
+ens.Gt.summary = combined.Gt |> 
+  filter(Scenario != "Historical") %>%  # do not need to calculate stats on historical
   group_by(Scenario, Year) %>%
   summarise(
     ensemble_mean_Gt = mean(.data[[volume.var]], na.rm = TRUE),
@@ -653,7 +665,7 @@ for(b in names(baseline.list)){
     pattern = paste0(
       "^.*_", volume.var,
       "_baseline_.*_",
-      min(base.years), "-",
+      min(base.years), "_",
       max(base.years),
       "_anomalies\\.csv$"
     )
@@ -663,8 +675,8 @@ for(b in names(baseline.list)){
     # Match historical baseline files
     pattern = paste0(
       "^.*_", volume.var,
-      "_baseline_Historical_Historical_",
-      min(base.years), "-",
+      "_baseline_Historical_",
+      min(base.years), "_",
       max(base.years),
       "_anomalies\\.csv$"
     )
