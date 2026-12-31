@@ -1,4 +1,5 @@
 ### Annual, global spatial aggregation of WBM output variable, with output saved as long-format csv
+# assumes the variable unit is mm
 
 calc_global_ave_mm = function(wbm.path,
                               var,
@@ -25,7 +26,7 @@ calc_global_ave_mm = function(wbm.path,
   
   # assign column names
   colnames(dat.mm.long) = c("Year",
-                            "total_mass_mean_mm",
+                            paste0(var, "_mean_mm"),
                             "Model", 
                             "Scenario")
   
