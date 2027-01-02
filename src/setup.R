@@ -30,7 +30,8 @@ eval(parse(text=spatial_aggregation.script))
 path.hist = '/net/nfs/rapid/data/WBM_TrANS/NSLCT/version6/NSLCT_historical_1980_2019_v6'
 
 # CMIP5 and CMIP6 ensemble results
-path.futr = '/net/nfs/saco/raid2/data/WBM_TrANS/NSLCT/version6.2'
+#path.futr = '/net/nfs/saco/raid2/data/WBM_TrANS/NSLCT/version6.2'
+path.futr = '/net/nfs/rapid/data2/WBM_TrANS/NSLCT/version6.2'
 
 # file name convention
 dir.prefix = 'NSLCT_'

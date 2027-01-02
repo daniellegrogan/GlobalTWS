@@ -18,6 +18,8 @@ out.dir = 'results/global'
 
 var.list = c('precip', 'evapotrans', 'pet')
 
+var.list = c('evapotrans', 'pet')
+
 for(v in var.list){
   # Historical precipitation
   calc_global_ave_mm(wbm.path = path.hist,
@@ -32,20 +34,37 @@ for(v in var.list){
   for(m in mods5){
     for(s in scens5){
       
-      calc_global_ave_mm(wbm.path = paste(path.futr, 
-                                          '/', 
-                                          dir.prefix, 
-                                          m, 
-                                          '_', 
-                                          s, 
-                                          dir.suffix, 
-                                          '/', 
-                                          sep=""),
-                         var = v,
-                         years = seq(2016, 2099),
-                         mod.nm  = m,
-                         scen.nm = s,
-                         out.dir = out.dir)
+      pth = paste0(path.futr, 
+                  '/', 
+                  dir.prefix, 
+                  m, 
+                  '_', 
+                  s, 
+                  dir.suffix, 
+                  '/', 
+                  'yearly/',
+                  v,
+                  '/wbm_2016.nc')
+      
+      if(!file.exists(pth)){
+        message("No yearly ", v, " in ", m, " ", s)
+      }else{
+        calc_global_ave_mm(wbm.path = paste(path.futr, 
+                                            '/', 
+                                            dir.prefix, 
+                                            m, 
+                                            '_', 
+                                            s, 
+                                            dir.suffix, 
+                                            '/', 
+                                            sep=""),
+                           var = v,
+                           years = seq(2016, 2099),
+                           mod.nm  = m,
+                           scen.nm = s,
+                           out.dir = out.dir)
+      }
+      
       print(s)
     }
     print(m)
